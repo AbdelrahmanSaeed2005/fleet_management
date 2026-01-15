@@ -1,0 +1,72 @@
+-- 1. إنشاء قاعدة البيانات
+CREATE DATABASE IF NOT EXISTS `fleet_management` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `fleet_management`;
+
+-- --------------------------------------------------------
+
+-- 2. جدول المستخدمين (الموظفين المسؤولين عن السيستم)
+-- تم إضافة حقول الحضور والانصراف لتحديد وردية كل موظف يدوياً
+CREATE TABLE `users` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `username` VARCHAR(50) NOT NULL UNIQUE,
+  `password` VARCHAR(255) NOT NULL,
+  `full_name` VARCHAR(100) NOT NULL,
+  `login_time` DATETIME DEFAULT NULL,   -- وقت تسجيل حضور الموظف
+  `logout_time` DATETIME DEFAULT NULL,  -- وقت تسجيل انصراف الموظف
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- --------------------------------------------------------
+
+-- 3. جدول السائقين (الذين يقودون السيارات)
+CREATE TABLE `employees` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `full_name` VARCHAR(150) NOT NULL,
+  `phone` VARCHAR(20) NOT NULL,
+  `address` TEXT,
+  `status` ENUM('Active', 'Inactive') DEFAULT 'Active',
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- --------------------------------------------------------
+
+-- 4. جدول السيارات
+CREATE TABLE `cars` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `code` VARCHAR(20) UNIQUE NOT NULL,
+  `type` VARCHAR(50) NOT NULL,
+  `plate_number` VARCHAR(20) NOT NULL,
+  `status` ENUM('Available', 'In-Trip', 'Out-of-Service') DEFAULT 'Available',
+  `barcode_image` VARCHAR(255) DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- --------------------------------------------------------
+
+-- 5. جدول الرحلات (الورديات الصغرى للسيارة)
+CREATE TABLE `trips` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `car_id` INT NOT NULL,
+  `employee_id` INT NOT NULL,      -- السائق المختار من القائمة
+  `user_id` INT NOT NULL,          -- الموظف (المستخدم) الذي سجل الرحلة
+  `route` VARCHAR(255) NOT NULL,
+  `direction` VARCHAR(100),
+  `shift_type` ENUM('Morning', 'Night') NOT NULL,
+  `start_time` DATETIME NOT NULL,
+  `end_time` DATETIME DEFAULT NULL,
+  `trip_status` ENUM('Completed', 'Half-Trip') DEFAULT NULL,
+  
+  -- العلاقات
+  CONSTRAINT fk_car FOREIGN KEY (`car_id`) REFERENCES `cars`(`id`) ON DELETE CASCADE,
+  CONSTRAINT fk_employee FOREIGN KEY (`employee_id`) REFERENCES `employees`(`id`) ON DELETE CASCADE,
+  CONSTRAINT fk_user FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- --------------------------------------------------------
+
+-- إضافة مستخدم افتراضي للتجربة (كلمة المرور: 123456)
+-- في PHP سنستخدم password_hash لاحقاً
+INSERT INTO `users` (`username`, `password`, `full_name`) 
+VALUES ('admin', 'e10adc3949ba59abbe56e057f20f883e', 'مدير النظام');
+
+ALTER TABLE cars ADD COLUMN color VARCHAR(50) AFTER type;
